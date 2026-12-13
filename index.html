@@ -94,21 +94,25 @@
         <button class="back-button" data-screen="home-screen">← Voltar ao início</button>
 
         <div class="auth-layout">
-          <div>
-            <span class="eyebrow">Acesso NexusNote</span>
-            <h1>Um único acesso<br><span>para todos os ambientes.</span></h1>
+          <div class="auth-intro">
+            <span class="eyebrow">Aprendizagem mais conectada</span>
+            <h1>Mais espaço para aprender.<br><span>Menos esforço para organizar.</span></h1>
             <p>
-              O sistema encaminhará você para o ambiente correspondente
-              à função da sua conta.
+              Conecte conteúdos, anotações e descobertas em um só lugar.
+              Um percurso mais claro para estudantes e professores.
             </p>
 
-            <div class="notice">
-              <strong>Importante</strong>
-              <span>O cadastro público cria contas de estudante. Professores precisam ser autorizados no banco.</span>
-            </div>
+            <ul class="auth-benefits">
+              <li><span class="auth-benefit-icon" aria-hidden="true">✓</span><div><strong>Seu estudo, em um só espaço</strong><p>Acesse cadernos, responda atividades e registre suas ideias.</p></div></li>
+              <li><span class="auth-benefit-icon" aria-hidden="true">↗</span><div><strong>Planejamento com mais clareza</strong><p>Organize conteúdos e acompanhe os envios dos estudantes.</p></div></li>
+              <li><span class="auth-benefit-icon" aria-hidden="true">◎</span><div><strong>Conhecimento que se conecta</strong><p>Reúna anotações, resumos e mapas mentais no seu percurso.</p></div></li>
+            </ul>
           </div>
 
-          <div class="auth-card">
+          <div class="auth-card" role="region" aria-labelledby="auth-card-title">
+            <span class="auth-card-mark" aria-hidden="true">N</span>
+            <h2 id="auth-card-title">Que bom ter você aqui.</h2>
+            <p>Acesse sua conta ou comece sua jornada no NexusNote.</p>
             <div class="auth-tabs">
               <button class="tab-button active" data-auth-mode="login">Entrar</button>
               <button class="tab-button" data-auth-mode="register">Criar conta</button>
@@ -142,6 +146,10 @@
                 Esqueci minha senha
               </button>
             </form>
+            <div class="notice">
+              <strong>Importante</strong>
+              <span>O cadastro público cria contas de estudante. Professores precisam ser autorizados no banco.</span>
+            </div>
           </div>
         </div>
       </section>
