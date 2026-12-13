@@ -87,7 +87,7 @@ const SUBJECT_NAMES = Object.values(SUBJECTS)
 const state = {
   user: null,
   profile: null,
-  screen: "home-screen",
+  screen: "auth-screen",
   subject: "",
   notebook: null,
   notebooks: [],
@@ -183,17 +183,17 @@ function showScreen(id, updateHash = true) {
 }
 
 function defaultScreen() {
-  if (!state.user) return "home-screen";
+  if (!state.user) return "auth-screen";
   return isTeacher() ? "teacher-screen" : "student-screen";
 }
 
 function resolveScreenFromHash() {
-  const id = `${location.hash.replace("#", "") || "home"}-screen`;
+  const id = `${location.hash.replace("#", "") || "auth"}-screen`;
 
   if (!document.getElementById(id)) return defaultScreen();
 
-  if (["home-screen", "auth-screen"].includes(id)) return id;
-  if (!state.user) return "home-screen";
+  if (id === "auth-screen") return id;
+  if (!state.user) return "auth-screen";
   if (id === "teacher-screen" && !isTeacher()) return defaultScreen();
   if (id === "notebooks-screen" && !state.subject) return defaultScreen();
   if (id === "reader-screen" && !state.notebook) return defaultScreen();
@@ -452,7 +452,7 @@ function clearSession() {
   $("#logout-button").hidden = true;
 
   renderBuilders();
-  showScreen("home-screen", false);
+  showScreen("auth-screen", false);
 }
 
 async function logout() {
