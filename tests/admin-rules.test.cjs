@@ -7,10 +7,13 @@ const rulesContext = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../admin-rules.js'), 'utf8'), rulesContext);
 const rules = rulesContext.NexusAdminRules;
 
-test('only the confirmed labcosedu account can administer', () => {
-  assert.equal(rules.canAdmin({ email: 'labcosedu@gmail.com', email_confirmed_at: '2026-12-14' }), true);
+test('only the confirmed laboratoriocosmicoedu account can administer', () => {
+  assert.equal(rules.canAdmin({ email: 'laboratoriocosmicoedu@gmail.com', email_confirmed_at: '2026-12-14' }), true);
   assert.equal(rules.canAdmin({ email: 'student@example.org', email_confirmed_at: '2026-12-14', user_metadata: { role: 'admin' } }), false);
-  assert.equal(rules.canAdmin({ email: 'labcosedu@gmail.com' }), false);
+  assert.equal(rules.canAdmin({ email: 'laboratoriocosmicoedu@gmail.com' }), false);
+});
+test('the former administrator no longer has admin access', () => {
+  assert.equal(rules.canAdmin({ email: 'labcosedu@gmail.com', email_confirmed_at: '2026-12-14' }), false);
 });
 test('student codes use the same normalized credential for signup and login', () => {
   assert.equal(rules.codeEmail(' ALUNO001 '), 'aluno001@nexusnote.local');
@@ -34,6 +37,6 @@ test('admin hashes do not give students or guests admin access', () => {
   assert.equal(vm.runInContext('resolveScreenFromHash()', context), 'auth-screen');
   vm.runInContext('state.user = { email:"student@example.org", email_confirmed_at:"2026-12-14" }; state.profile = { role:"student" }', context);
   assert.equal(vm.runInContext('resolveScreenFromHash()', context), 'student-screen');
-  vm.runInContext('state.user = { email:"labcosedu@gmail.com", email_confirmed_at:"2026-12-14" }', context);
+  vm.runInContext('state.user = { email:"laboratoriocosmicoedu@gmail.com", email_confirmed_at:"2026-12-14" }', context);
   assert.equal(vm.runInContext('resolveScreenFromHash()', context), 'admin-screen');
 });

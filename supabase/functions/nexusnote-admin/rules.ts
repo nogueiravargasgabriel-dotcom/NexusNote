@@ -1,4 +1,4 @@
-export const ADMIN_EMAIL = "labcosedu@gmail.com";
+export const ADMIN_EMAIL = "laboratoriocosmicoedu@gmail.com";
 export function canAdmin(user: { email?: string; email_confirmed_at?: string }) {
   return !!user.email_confirmed_at && user.email?.toLowerCase() === ADMIN_EMAIL;
 }

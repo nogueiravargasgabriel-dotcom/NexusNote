@@ -1,6 +1,6 @@
 # Administração NexusNote
 
-A conta confirmada `labcosedu@gmail.com` abre diretamente no dashboard. Outras contas não podem consultar ou alterar dados administrativos por essa função, mesmo que modifiquem a interface ou seus metadados.
+A conta confirmada `laboratoriocosmicoedu@gmail.com` abre diretamente no dashboard. Outras contas não podem consultar ou alterar dados administrativos por essa função, mesmo que modifiquem a interface ou seus metadados.
 
 ## Recursos
 

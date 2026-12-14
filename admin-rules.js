@@ -1,6 +1,6 @@
 (function (root) {
   "use strict";
-  const ADMIN_EMAIL = "labcosedu@gmail.com";
+  const ADMIN_EMAIL = "laboratoriocosmicoedu@gmail.com";
   function normalizeCode(value) {
     const code = String(value || "").trim().toLowerCase();
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(code)) {
