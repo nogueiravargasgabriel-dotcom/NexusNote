@@ -159,6 +159,7 @@ function escapeAttribute(value) {
 }
 
 function showScreen(id, updateHash = true) {
+  if (id === "admin-screen" && !window.NexusAdminRules?.canAdmin(state.user)) id = defaultScreen();
   const previous = state.screen;
 
   if (previous === "reader-screen" && id !== previous) {
@@ -184,6 +185,7 @@ function showScreen(id, updateHash = true) {
 
 function defaultScreen() {
   if (!state.user) return "auth-screen";
+  if (window.NexusAdminRules?.canAdmin(state.user)) return "admin-screen";
   return isTeacher() ? "teacher-screen" : "student-screen";
 }
 
@@ -194,6 +196,7 @@ function resolveScreenFromHash() {
 
   if (id === "auth-screen") return id;
   if (!state.user) return "auth-screen";
+  if (id === "admin-screen" && !window.NexusAdminRules?.canAdmin(state.user)) return defaultScreen();
   if (id === "teacher-screen" && !isTeacher()) return defaultScreen();
   if (id === "notebooks-screen" && !state.subject) return defaultScreen();
   if (id === "reader-screen" && !state.notebook) return defaultScreen();
@@ -232,6 +235,12 @@ function bindNavigation() {
 function openEnvironment() {
   if (!state.user) {
     showScreen("auth-screen");
+    return;
+  }
+
+  if (window.NexusAdminRules?.canAdmin(state.user)) {
+    showScreen("admin-screen");
+    window.NexusAdmin?.load();
     return;
   }
 
@@ -288,6 +297,12 @@ function updateAuthMode() {
 
   if (wrapper) wrapper.hidden = !register;
   if (name) name.required = register;
+  const identity = $("#auth-email");
+  if (identity) {
+    identity.type = register ? "email" : "text";
+    identity.autocomplete = register ? "email" : "username";
+  }
+  text("#auth-identity-label", register ? "E-mail" : "E-mail ou código do estudante");
 
   if (submit && !state.busy) {
     submit.textContent = register
@@ -301,12 +316,17 @@ async function authenticate(event) {
 
   if (state.busy || !window.supabaseClient) return;
 
-  const email = getValue("#auth-email");
+  const identifier = getValue("#auth-email");
+  let email = identifier;
+  if (state.authMode !== "register" && identifier && !identifier.includes("@")) {
+    try { email = window.NexusAdminRules.codeEmail(identifier); }
+    catch (error) { text("#auth-status", error.message); return; }
+  }
   const password = getValue("#auth-password");
   const fullName = getValue("#auth-name");
 
   if (!email || !password) {
-    text("#auth-status", "Informe o e-mail e a senha.");
+    text("#auth-status", "Informe o e-mail ou código e a senha.");
     return;
   }
 
@@ -422,7 +442,10 @@ async function activateSession(session) {
 
     renderProfile();
 
-    if (isTeacher()) {
+    if (window.NexusAdminRules?.canAdmin(session.user)) {
+      showScreen("admin-screen");
+      await window.NexusAdmin?.load();
+    } else if (isTeacher()) {
       showScreen("teacher-screen");
       await loadTeacherEnvironment();
     } else {
@@ -434,6 +457,7 @@ async function activateSession(session) {
 }
 
 function clearSession() {
+  window.NexusAdmin?.clear();
   stopTracking();
 
   state.user = null;
@@ -463,6 +487,11 @@ async function logout() {
 async function resetPassword() {
   const email = getValue("#auth-email");
 
+  if (email && !email.includes("@")) {
+    text("#auth-status", "Para recuperar o acesso por código, procure o administrador.");
+    return;
+  }
+
   if (!email) {
     text("#auth-status", "Informe o e-mail primeiro.");
     return;
@@ -488,7 +517,7 @@ function authError(error) {
     message.includes("invalid login") ||
     message.includes("invalid credentials")
   ) {
-    return "E-mail ou senha incorretos.";
+    return "E-mail, código ou senha incorretos.";
   }
 
   if (message.includes("email not confirmed")) {
@@ -1326,7 +1355,9 @@ function buildMetrics() {
 async function sendSubmission() {
   if (!state.notebook || state.submissionBusy) return;
 
-  const studentCode = getValue("#student-code");
+  const studentCode = state.user?.email?.endsWith("@nexusnote.local")
+    ? state.user.email.split("@")[0]
+    : getValue("#student-code");
   const studentName = getValue("#student-name");
 
   if (!studentCode) {

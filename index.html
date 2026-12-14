@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="admin.css">
 </head>
 
 <body>
@@ -68,15 +69,15 @@
               <button class="tab-button" data-auth-mode="register">Criar conta</button>
             </div>
 
-            <form id="auth-form">
+            <form id="auth-form" aria-label="Acesso NexusNote">
               <label id="auth-name-wrapper" hidden>
                 Nome completo
                 <input id="auth-name" type="text" autocomplete="name">
               </label>
 
               <label>
-                E-mail
-                <input id="auth-email" type="email" autocomplete="email" required>
+                <span id="auth-identity-label">E-mail ou código do estudante</span>
+                <input id="auth-email" type="text" autocomplete="username" required>
               </label>
 
               <label>
@@ -98,7 +99,7 @@
             </form>
             <div class="notice">
               <strong>Importante</strong>
-              <span>O cadastro público cria contas de estudante. Professores precisam ser autorizados no banco.</span>
+              <span>Estudantes cadastrados pela administração entram com código e senha. Para recuperar esse acesso, procure o administrador. Professores e administrador entram com e-mail.</span>
             </div>
           </div>
         </div>
@@ -582,6 +583,62 @@
           </div>
         </div>
       </section>
+      <section id="admin-screen" class="screen" hidden aria-labelledby="admin-title">
+        <div class="admin-shell">
+          <aside class="admin-sidebar">
+            <div class="admin-sidebar-heading"><span class="admin-symbol" aria-hidden="true">N</span><div><strong>NexusNote</strong><small>Administração</small></div></div>
+            <span class="admin-nav-caption">GERENCIAMENTO</span>
+            <nav aria-label="Administração">
+              <button type="button" data-admin-tab="overview" class="active"><span aria-hidden="true">▦</span> Visão geral</button>
+              <button type="button" data-admin-tab="students"><span aria-hidden="true">♙</span> Estudantes</button>
+              <button type="button" data-admin-tab="classes"><span aria-hidden="true">▤</span> Turmas</button>
+            </nav>
+            <div class="admin-sidebar-note"><strong>Acesso restrito</strong><p>Cadastros e senhas são gerenciados apenas pela conta administrativa autorizada.</p></div>
+          </aside>
+          <div class="admin-main">
+            <header class="admin-page-header"><div><span class="eyebrow">PAINEL ADMINISTRATIVO</span><h1 id="admin-title">Visão geral</h1><p>Uma visão clara da sua comunidade de aprendizagem.</p></div><button id="admin-refresh" type="button" class="outline-button">Atualizar dados</button></header>
+            <p id="admin-status" role="status" aria-live="polite" class="status"></p>
+            <div id="admin-summary" class="admin-summary">
+              <article class="admin-stat"><span>Estudantes cadastrados</span><strong id="admin-student-count">—</strong><small>Contas de estudante</small></article>
+              <article class="admin-stat"><span>Turmas</span><strong id="admin-class-count">—</strong><small>Organização do ensino</small></article>
+              <article class="admin-stat"><span>Cadernos</span><strong id="admin-notebook-count">—</strong><small>Materiais disponíveis</small></article>
+              <article class="admin-stat"><span>Atividades enviadas</span><strong id="admin-submission-count">—</strong><small>Registros de aprendizagem</small></article>
+            </div>
+            <section id="admin-overview" data-admin-panel="overview">
+              <div class="admin-two-columns">
+                <article class="admin-panel"><header><div><h2>Estudantes por turma</h2><p>Distribuição dos cadastros vinculados.</p></div></header><div id="admin-distribution"></div></article>
+                <article class="admin-panel"><header><div><h2>Seu espaço de gestão</h2><p>Organize a turma, cuide dos acessos.</p></div></header><button data-admin-open="student" type="button" class="admin-quick-action"><span aria-hidden="true">＋</span><span><strong>Cadastrar estudante</strong><small>Crie uma conta com código e senha</small></span><span aria-hidden="true">↗</span></button><button data-admin-open="class" type="button" class="admin-quick-action"><span aria-hidden="true">▤</span><span><strong>Cadastrar turma</strong><small>Organize os estudantes por turma</small></span><span aria-hidden="true">↗</span></button><div class="admin-info">Para redefinir uma senha, abra Estudantes e selecione a conta desejada. As senhas atuais nunca são exibidas.</div></article>
+              </div>
+              <article class="admin-panel"><header><div><h2>Cadastros recentes</h2><p>Os últimos estudantes cadastrados no NexusNote.</p></div><button type="button" data-admin-tab="students" class="text-button">Ver todos os estudantes →</button></header><div id="admin-recent"></div></article>
+            </section>
+            <section data-admin-panel="students" hidden>
+              <article class="admin-panel"><header><div><h2>Estudantes</h2><p>Consulte os cadastros e gerencie os acessos.</p></div><button type="button" data-admin-open="student" class="primary-button">＋ Novo estudante</button></header>
+                <div class="admin-filters"><label>Buscar estudante<input id="admin-search" type="search" placeholder="Nome ou código"></label><label>Filtrar por turma<select id="admin-class-filter"><option value="">Todas as turmas</option><option value="none">Sem turma</option></select></label></div><div id="admin-students"></div>
+              </article>
+            </section>
+            <section data-admin-panel="classes" hidden>
+              <article class="admin-panel"><header><div><h2>Turmas</h2><p>Turmas compartilhadas com a área dos professores.</p></div><button type="button" data-admin-open="class" class="primary-button">＋ Nova turma</button></header><div id="admin-classes" class="admin-class-grid"></div></article>
+            </section>
+          </div>
+        </div>
+      </section>
+      <dialog id="admin-student-dialog" class="admin-dialog" aria-labelledby="admin-student-title">
+        <form id="admin-student-form"><header><div><span class="eyebrow">NOVO ACESSO</span><h2 id="admin-student-title">Cadastrar estudante</h2></div><button type="button" data-admin-close aria-label="Fechar cadastro de estudante">×</button></header>
+          <p>O estudante entrará com o código e a senha definidos aqui, sem precisar de e-mail pessoal.</p>
+          <label>Nome do estudante<input id="admin-student-name" autocomplete="off" required maxlength="120"></label>
+          <label>Código de acesso<input id="admin-student-code" autocomplete="off" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" placeholder="Ex.: aluno001"></label>
+          <small>De 3 a 32 caracteres. Letras sem acento, números, ponto, hífen ou sublinhado. Maiúsculas e minúsculas são equivalentes.</small>
+          <label>Turma do estudante<select id="admin-student-class" required><option value="">Selecione uma turma</option></select></label>
+          <label>Senha inicial<input id="admin-student-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><small>Mínimo de 8 caracteres. Entregue o código e a senha individualmente ao estudante.</small>
+          <p role="status" aria-live="polite" class="status" id="admin-student-status"></p><footer><button type="button" data-admin-close class="outline-button">Cancelar</button><button type="submit" class="primary-button">Cadastrar estudante</button></footer>
+        </form>
+      </dialog>
+      <dialog id="admin-class-dialog" class="admin-dialog" aria-labelledby="admin-class-title">
+        <form id="admin-class-form"><header><div><span class="eyebrow">ORGANIZAÇÃO</span><h2 id="admin-class-title">Cadastrar turma</h2></div><button type="button" data-admin-close aria-label="Fechar cadastro de turma">×</button></header><label>Nome da turma<input id="admin-class-name" required maxlength="100" placeholder="Ex.: 1º ano A"></label><label>Descrição da turma<textarea id="admin-class-description" rows="3" maxlength="500" placeholder="Informações opcionais sobre a turma"></textarea></label><p role="status" aria-live="polite" id="admin-class-status" class="status"></p><footer><button type="button" data-admin-close class="outline-button">Cancelar</button><button type="submit" class="primary-button">Cadastrar turma</button></footer></form>
+      </dialog>
+      <dialog id="admin-reset-dialog" class="admin-dialog" aria-labelledby="admin-reset-title">
+        <form id="admin-reset-form"><header><div><span class="eyebrow">GERENCIAR ACESSO</span><h2 id="admin-reset-title">Redefinir senha</h2></div><button type="button" data-admin-close aria-label="Fechar redefinição de senha">×</button></header><p>Você está redefinindo a senha de <strong id="admin-reset-name"></strong>.</p><input id="admin-reset-id" type="hidden"><label>Nova senha do estudante<input id="admin-reset-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><small>A nova senha substitui a anterior. Entregue-a diretamente ao estudante.</small><label class="checkbox-label"><input type="checkbox" id="admin-reset-confirm" required>Confirmo a redefinição da senha deste estudante.</label><p id="admin-reset-status" role="status" aria-live="polite" class="status"></p><footer><button type="button" data-admin-close class="outline-button">Cancelar</button><button type="submit" class="primary-button">Confirmar nova senha</button></footer></form>
+      </dialog>
     </main>
 
     <div id="toast" class="toast" hidden></div>
@@ -595,7 +652,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabaseconfig.js"></script>
   <script src="turmas.js"></script>
+  <script src="admin-rules.js"></script>
   <script src="app.js"></script>
+  <script src="admin.js"></script>
   <script src="analytics.js"></script>
   <script src="teacher-interface.js"></script>
 </body>
