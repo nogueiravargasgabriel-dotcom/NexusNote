@@ -40,3 +40,21 @@ test('admin hashes do not give students or guests admin access', () => {
   vm.runInContext('state.user = { email:"laboratoriocosmicoedu@gmail.com", email_confirmed_at:"2026-12-14" }', context);
   assert.equal(vm.runInContext('resolveScreenFromHash()', context), 'admin-screen');
 });
+test('access remains login-only even if a removed registration mode is requested', async () => {
+  let logins = 0;
+  let signups = 0;
+  const fields = { '#auth-email': { value: 'ALUNO001' }, '#auth-password': { value: 'test-password' }, '#auth-submit': {}, '#remember-session': { checked: true } };
+  const context = vm.createContext({
+    window: { NexusAdminRules: rules, supabaseClient: { auth: {
+      signUp: async () => { signups++; return {}; },
+      signInWithPassword: async body => { assert.equal(body.email, 'aluno001@nexusnote.local'); logins++; return { data: { session: null } }; },
+    } } },
+    document: { addEventListener() {}, querySelector: selector => fields[selector] || null },
+    localStorage: { setItem() {} }, console,
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8'), context);
+  vm.runInContext('state.authMode = "register"', context);
+  await vm.runInContext('authenticate({ preventDefault() {} })', context);
+  assert.equal(logins, 1);
+  assert.equal(signups, 0);
+});

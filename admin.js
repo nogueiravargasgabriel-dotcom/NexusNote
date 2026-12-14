@@ -99,7 +99,7 @@
       form.reset();
       el(`admin-${kind}-dialog`).close();
       await load();
-      if (snapshot) status("admin-status", kind === "reset" ? "Senha redefinida. Entregue a nova senha ao estudante." : "Cadastro realizado.");
+      if (snapshot) status("admin-status", kind === "reset" ? "Senha redefinida para o padrão. Entregue-a individualmente ao estudante." : "Cadastro realizado.");
     } catch (error) { if (current === generation) status(`admin-${kind}-status`, error.message); }
     finally { submit.disabled = false; }
   }
@@ -146,7 +146,7 @@
     el("admin-class-form").addEventListener("submit", event => save(event, "class", { action: "create-class", name: el("admin-class-name").value.trim(), description: el("admin-class-description").value.trim() }));
     el("admin-reset-form").addEventListener("submit", event => {
       if (!el("admin-reset-confirm").checked) { event.preventDefault(); return; }
-      save(event, "reset", { action: "reset-password", student_id: el("admin-reset-id").value, password: el("admin-reset-password").value });
+      save(event, "reset", { action: "reset-password", student_id: el("admin-reset-id").value, confirm: true });
     });
   });
   window.NexusAdmin = { load, clear, tab };

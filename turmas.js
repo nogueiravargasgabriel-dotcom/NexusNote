@@ -2,7 +2,7 @@
 
 /* ==========================================================================
    NexusNote · turmas.js
-   Cadastro de turmas, escolha da turma pelo estudante, filtro da análise
+   Consulta de turmas administradas, escolha da turma pelo estudante, filtro da análise
    e correção da turma de um envio pelo professor.
    Carregue ANTES do app.js. As funções usam helpers do app.js ($, text,
    escapeHtml, escapeAttribute, showToast, state) apenas no momento da chamada.
@@ -44,13 +44,31 @@ async function fetchClasses() {
   return true;
 }
 
-/* ---------- Professor: cadastro ---------- */
+/* ---------- Professor: turmas da administração ---------- */
+
+async function callTeacherService(body) {
+  const result = await window.supabaseClient.functions.invoke("nexusnote-admin", { body });
+  if (result.error) {
+    let message = "Não foi possível consultar a administração. Tente atualizar as turmas.";
+    if (result.error.context?.json) {
+      try { message = (await result.error.context.json()).error || message; } catch (_) { /* Keep safe fallback. */ }
+    }
+    throw new Error(message);
+  }
+  if (result.data?.error) throw new Error(result.data.error);
+  return result.data;
+}
 
 async function loadClasses() {
-  const ok = await fetchClasses();
-
-  if (!ok) {
-    text("#class-status", "Não foi possível carregar as turmas. Rode o script do banco.");
+  classStore.loaded = false;
+  classStore.list = [];
+  try {
+    const data = await callTeacherService({ action: "teacher-classes" });
+    classStore.list = sortClasses(data.classes || []);
+    classStore.loaded = true;
+    text("#class-status", classStore.list.length ? "Turmas atualizadas." : "Peça ao administrador para cadastrar uma turma.");
+  } catch (error) {
+    text("#class-status", error.message);
   }
 
   renderClassList();
@@ -67,20 +85,18 @@ function renderClassList() {
         <div class="class-chip">
           <strong>${escapeHtml(item.name)}</strong>
           ${item.description ? `<small>${escapeHtml(item.description)}</small>` : ""}
-          <button class="outline-button" type="button" data-edit-class="${escapeAttribute(item.id)}">Editar</button>
-          <button class="remove-button" type="button" data-delete-class="${escapeAttribute(item.id)}">Excluir</button>
         </div>
       `).join("")
     : `<div class="empty-state">Nenhuma turma cadastrada.</div>`;
 }
 
 function renderClassDatalist() {
-  const list = $("#class-options");
-  if (!list) return;
-
-  list.innerHTML = classStore.list
-    .map(item => `<option value="${escapeAttribute(item.name)}"></option>`)
-    .join("");
+  const select = $("#notebook-class");
+  if (!select) return;
+  const previous = select.value;
+  select.innerHTML = '<option value="">Selecione uma turma cadastrada</option>' + classStore.list
+    .map(item => `<option value="${escapeAttribute(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+  if (classStore.list.some(item => String(item.id) === previous)) select.value = previous;
 }
 
 function renderClassFilter() {
@@ -100,105 +116,6 @@ function renderClassFilter() {
   if ([...select.options].some(option => option.value === previous)) {
     select.value = previous;
   }
-}
-
-function resetClassForm() {
-  $("#class-id").value = "";
-  $("#class-name").value = "";
-  $("#class-description").value = "";
-  $("#class-submit").textContent = "Cadastrar turma";
-  $("#class-cancel").hidden = true;
-}
-
-async function saveClass(event) {
-  event.preventDefault();
-  if (classStore.busy) return;
-
-  const id = $("#class-id").value;
-  const name = $("#class-name").value.trim();
-  const description = $("#class-description").value.trim();
-
-  if (!name) {
-    text("#class-status", "Informe o nome da turma.");
-    return;
-  }
-
-  const duplicate = classStore.list.some(item =>
-    item.name.trim().toLowerCase() === name.toLowerCase() &&
-    String(item.id) !== String(id)
-  );
-
-  if (duplicate) {
-    text("#class-status", "Já existe uma turma com esse nome.");
-    return;
-  }
-
-  classStore.busy = true;
-  text("#class-status", "Salvando turma...");
-
-  const payload = { name, description: description || null };
-
-  const response = id
-    ? await window.supabaseClient.from(CLASSES_TABLE).update(payload).eq("id", id)
-    : await window.supabaseClient.from(CLASSES_TABLE).insert({
-        ...payload,
-        created_by: state.user?.id || null
-      });
-
-  classStore.busy = false;
-
-  if (response.error) {
-    console.error(response.error);
-    text("#class-status", "Não foi possível salvar a turma.");
-    return;
-  }
-
-  /* Renomeou: mantém o nome atualizado nos envios já vinculados. */
-  if (id) {
-    await window.supabaseClient
-      .from(SUBMISSIONS_TABLE)
-      .update({ class_name: name })
-      .eq("class_id", id);
-  }
-
-  text("#class-status", id ? "Turma atualizada." : "Turma cadastrada.");
-  resetClassForm();
-  await loadClasses();
-  refreshAnalysisView();
-}
-
-function editClass(id) {
-  const item = classStore.list.find(entry => String(entry.id) === String(id));
-  if (!item) return;
-
-  $("#class-id").value = item.id;
-  $("#class-name").value = item.name;
-  $("#class-description").value = item.description || "";
-  $("#class-submit").textContent = "Salvar alterações";
-  $("#class-cancel").hidden = false;
-  $("#class-name").focus();
-}
-
-async function deleteClass(id) {
-  const item = classStore.list.find(entry => String(entry.id) === String(id));
-  if (!item) return;
-
-  if (!confirm(`Excluir a turma "${item.name}"? Os envios ficarão sem turma.`)) return;
-
-  const response = await window.supabaseClient
-    .from(CLASSES_TABLE)
-    .delete()
-    .eq("id", id);
-
-  if (response.error) {
-    console.error(response.error);
-    text("#class-status", "Não foi possível excluir a turma.");
-    return;
-  }
-
-  text("#class-status", "Turma excluída.");
-  await loadClasses();
-  if (typeof loadAnalysis === "function") loadAnalysis();
 }
 
 /* ---------- Análise: filtro e correção ---------- */
@@ -311,20 +228,11 @@ function getSelectedStudentClass() {
 /* ---------- Eventos ---------- */
 
 function bindClasses() {
-  $("#class-form")?.addEventListener("submit", saveClass);
-  $("#class-cancel")?.addEventListener("click", resetClassForm);
+  $("#class-refresh")?.addEventListener("click", loadClasses);
   $("#analysis-class")?.addEventListener("change", refreshAnalysisView);
 
   $("#student-class")?.addEventListener("change", event => {
     localStorage.setItem("nexusnote-student-class", event.target.value);
-  });
-
-  document.addEventListener("click", event => {
-    const edit = event.target.closest("[data-edit-class]");
-    const remove = event.target.closest("[data-delete-class]");
-
-    if (edit) editClass(edit.dataset.editClass);
-    if (remove) deleteClass(remove.dataset.deleteClass);
   });
 
   document.addEventListener("change", event => {

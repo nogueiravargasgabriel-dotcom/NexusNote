@@ -146,7 +146,7 @@
     try {
       const [studentResponse, classResponse] = await Promise.all([
         client.rpc("nexusnote_list_students"),
-        client.from("classes").select("id,name").order("name", { ascending: true })
+        callTeacherService({ action: "teacher-classes" }).then(data => ({ data: data.classes, error: null }))
       ]);
 
       if (studentResponse.error) throw studentResponse.error;

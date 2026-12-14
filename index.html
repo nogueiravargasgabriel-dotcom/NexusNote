@@ -63,18 +63,8 @@
           <div class="auth-card" role="region" aria-labelledby="auth-card-title">
             <span class="auth-card-mark" aria-hidden="true">N</span>
             <h2 id="auth-card-title">Que bom ter você aqui.</h2>
-            <p>Acesse sua conta ou comece sua jornada no NexusNote.</p>
-            <div class="auth-tabs">
-              <button class="tab-button active" data-auth-mode="login">Entrar</button>
-              <button class="tab-button" data-auth-mode="register">Criar conta</button>
-            </div>
-
+            <p>Acesse sua conta cadastrada pela administração.</p>
             <form id="auth-form" aria-label="Acesso NexusNote">
-              <label id="auth-name-wrapper" hidden>
-                Nome completo
-                <input id="auth-name" type="text" autocomplete="name">
-              </label>
-
               <label>
                 <span id="auth-identity-label">E-mail ou código do estudante</span>
                 <input id="auth-email" type="text" autocomplete="username" required>
@@ -306,26 +296,11 @@
           <section class="teacher-classes">
             <div class="column-heading">
               <span class="eyebrow">Organização</span>
-              <h2>Cadastrar turmas.</h2>
-              <p>As turmas cadastradas aparecem para o estudante no envio e servem de filtro na análise.</p>
+              <h2>Turmas disponíveis.</h2>
+              <p>Todos os professores recebem as turmas cadastradas pelo administrador. Selecione uma delas para publicar atividades.</p>
             </div>
-
-            <form id="class-form" class="class-form">
-              <input id="class-id" type="hidden">
-              <label>
-                Nome da turma
-                <input id="class-name" type="text" placeholder="Ex.: 1º ano A" required>
-              </label>
-              <label>
-                Descrição (opcional)
-                <input id="class-description" type="text" placeholder="Ex.: Turno da manhã">
-              </label>
-              <div class="form-actions">
-                <button id="class-cancel" class="outline-button" type="button" hidden>Cancelar</button>
-                <button id="class-submit" class="primary-button" type="submit">Cadastrar turma</button>
-              </div>
-            </form>
-            <p id="class-status" class="status"></p>
+            <button id="class-refresh" class="outline-button" type="button">Atualizar turmas</button>
+            <p id="class-status" class="status" role="status"></p>
 
             <div id="class-list" class="class-list"></div>
           </section>
@@ -348,8 +323,7 @@
 
                   <label>
                     Turma
-                    <input id="notebook-class" type="text" list="class-options" required>
-                    <datalist id="class-options"></datalist>
+                    <select id="notebook-class" required><option value="">Selecione uma turma cadastrada</option></select>
                   </label>
 
                   <label>
@@ -637,7 +611,7 @@
         <form id="admin-class-form"><header><div><span class="eyebrow">ORGANIZAÇÃO</span><h2 id="admin-class-title">Cadastrar turma</h2></div><button type="button" data-admin-close aria-label="Fechar cadastro de turma">×</button></header><label>Nome da turma<input id="admin-class-name" required maxlength="100" placeholder="Ex.: 1º ano A"></label><label>Descrição da turma<textarea id="admin-class-description" rows="3" maxlength="500" placeholder="Informações opcionais sobre a turma"></textarea></label><p role="status" aria-live="polite" id="admin-class-status" class="status"></p><footer><button type="button" data-admin-close class="outline-button">Cancelar</button><button type="submit" class="primary-button">Cadastrar turma</button></footer></form>
       </dialog>
       <dialog id="admin-reset-dialog" class="admin-dialog" aria-labelledby="admin-reset-title">
-        <form id="admin-reset-form"><header><div><span class="eyebrow">GERENCIAR ACESSO</span><h2 id="admin-reset-title">Redefinir senha</h2></div><button type="button" data-admin-close aria-label="Fechar redefinição de senha">×</button></header><p>Você está redefinindo a senha de <strong id="admin-reset-name"></strong>.</p><input id="admin-reset-id" type="hidden"><label>Nova senha do estudante<input id="admin-reset-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label><small>A nova senha substitui a anterior. Entregue-a diretamente ao estudante.</small><label class="checkbox-label"><input type="checkbox" id="admin-reset-confirm" required>Confirmo a redefinição da senha deste estudante.</label><p id="admin-reset-status" role="status" aria-live="polite" class="status"></p><footer><button type="button" data-admin-close class="outline-button">Cancelar</button><button type="submit" class="primary-button">Confirmar nova senha</button></footer></form>
+        <form id="admin-reset-form"><header><div><span class="eyebrow">GERENCIAR ACESSO</span><h2 id="admin-reset-title">Redefinir senha</h2></div><button type="button" data-admin-close aria-label="Fechar redefinição de senha">×</button></header><p>Você está redefinindo a senha de <strong id="admin-reset-name"></strong>.</p><input id="admin-reset-id" type="hidden"><p>A senha será redefinida para o padrão definido pela administração. A senha anterior será substituída.</p><small>Entregue a senha padrão individualmente ao estudante. Uma senha compartilhada exige cuidado para evitar acesso indevido.</small><label class="checkbox-label"><input type="checkbox" id="admin-reset-confirm" required>Confirmo a redefinição da senha deste estudante.</label><p id="admin-reset-status" role="status" aria-live="polite" class="status"></p><footer><button type="button" data-admin-close class="outline-button">Cancelar</button><button type="submit" class="primary-button">Redefinir para senha padrão</button></footer></form>
       </dialog>
     </main>
 

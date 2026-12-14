@@ -270,45 +270,13 @@ function isTeacher() {
 function bindAuth() {
   $("#auth-form")?.addEventListener("submit", authenticate);
 
-  $$("[data-auth-mode]").forEach(button => {
-    button.addEventListener("click", () => {
-      state.authMode = button.dataset.authMode;
-      updateAuthMode();
-    });
-  });
-
   $("#forgot-password")?.addEventListener("click", resetPassword);
   updateAuthMode();
 }
 
 function updateAuthMode() {
-  const register = state.authMode === "register";
-
-  $$("[data-auth-mode]").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.authMode === state.authMode
-    );
-  });
-
-  const wrapper = $("#auth-name-wrapper");
-  const name = $("#auth-name");
-  const submit = $("#auth-submit");
-
-  if (wrapper) wrapper.hidden = !register;
-  if (name) name.required = register;
-  const identity = $("#auth-email");
-  if (identity) {
-    identity.type = register ? "email" : "text";
-    identity.autocomplete = register ? "email" : "username";
-  }
-  text("#auth-identity-label", register ? "E-mail" : "E-mail ou código do estudante");
-
-  if (submit && !state.busy) {
-    submit.textContent = register
-      ? "Criar conta de estudante"
-      : "Entrar";
-  }
+  state.authMode = "login";
+  if ($("#auth-submit") && !state.busy) text("#auth-submit", "Entrar");
 }
 
 async function authenticate(event) {
@@ -318,12 +286,11 @@ async function authenticate(event) {
 
   const identifier = getValue("#auth-email");
   let email = identifier;
-  if (state.authMode !== "register" && identifier && !identifier.includes("@")) {
+  if (identifier && !identifier.includes("@")) {
     try { email = window.NexusAdminRules.codeEmail(identifier); }
     catch (error) { text("#auth-status", error.message); return; }
   }
   const password = getValue("#auth-password");
-  const fullName = getValue("#auth-name");
 
   if (!email || !password) {
     text("#auth-status", "Informe o e-mail ou código e a senha.");
@@ -343,38 +310,9 @@ async function authenticate(event) {
   text("#auth-status", "");
 
   try {
-    if (state.authMode === "register") {
-      const response = await window.supabaseClient.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-            role: "student"
-          }
-        }
-      });
-
-      if (response.error) throw response.error;
-
-      if (!response.data.session) {
-        text(
-          "#auth-status",
-          "Cadastro realizado. Confirme seu e-mail para entrar."
-        );
-        return;
-      }
-
-      await activateSession(response.data.session);
-    } else {
-      const response = await window.supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (response.error) throw response.error;
-      await activateSession(response.data.session);
-    }
+    const response = await window.supabaseClient.auth.signInWithPassword({ email, password });
+    if (response.error) throw response.error;
+    await activateSession(response.data.session);
   } catch (error) {
     console.error(error);
     text("#auth-status", authError(error));
@@ -2961,11 +2899,18 @@ async function saveNotebook(event) {
 
   const subject = getValue("#notebook-subject");
   const title = getValue("#notebook-title");
-  const className = getValue("#notebook-class");
+  const classId = getValue("#notebook-class");
+  const selectedClass = classStore.list.find(item => String(item.id) === classId);
+  const className = selectedClass?.name;
   const description = getValue("#notebook-description");
 
   if (!subject || !title || !className || !description) {
     text("#notebook-status", "Preencha componente, turma, título e descrição.");
+    return;
+  }
+
+  if (!classStore.loaded || !selectedClass) {
+    text("#notebook-status", "Atualize as turmas e selecione uma turma cadastrada pelo administrador.");
     return;
   }
 
@@ -3023,16 +2968,10 @@ async function saveNotebook(event) {
 
   text("#notebook-status", "Salvando caderno...");
 
-  const response = id
-    ? await window.supabaseClient.from(TABLE).update(payload).eq("id", id)
-    : await window.supabaseClient.from(TABLE).insert({
-        ...payload,
-        created_by: state.user.id
-      });
-
-  if (response.error) {
-    console.error(response.error);
-    text("#notebook-status", "Não foi possível salvar o caderno.");
+  try {
+    await callTeacherService({ action: "save-notebook", notebook_id: id || null, class_id: classId, notebook: payload });
+  } catch (error) {
+    text("#notebook-status", error.message);
     return;
   }
 
@@ -3051,7 +2990,8 @@ function editNotebook(id) {
 
   input("#notebook-id", notebook.id);
   input("#notebook-subject", notebook.subject_id);
-  input("#notebook-class", notebook.class_name);
+  const notebookClass = classStore.list.find(item => item.name === notebook.class_name);
+  input("#notebook-class", notebookClass?.id || "");
   input("#notebook-title", notebook.title);
   input("#notebook-deadline", notebook.deadline);
   input("#notebook-description", notebook.description);
